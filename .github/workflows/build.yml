@@ -1,0 +1,44 @@
+name: Build VST3 (Windows)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:      # permite rodar manualmente pela aba Actions
+
+env:
+  JUCE_TAG: 7.0.12
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout do projeto
+        uses: actions/checkout@v4
+
+      - name: Baixar JUCE (${{ env.JUCE_TAG }})
+        shell: bash
+        run: git clone --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Ativar MSVC (qualquer versão instalada no runner)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configurar (CMake + Ninja)
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compilar (Release)
+        run: cmake --build build --target ReverseReverb_VST3 --parallel
+
+      - name: Listar saída (debug)
+        shell: bash
+        run: find build/ReverseReverb_artefacts -maxdepth 4
+
+      - name: Publicar Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReverseReverb-VST3-Windows
+          path: build/ReverseReverb_artefacts/Release/VST3/
+          if-no-files-found: error
